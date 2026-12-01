@@ -189,6 +189,7 @@ document.addEventListener('click',function(event){
  const target=event.target.closest('#planCards [data-plan]');
  if(!target)return;
  event.preventDefault();
+ event.stopImmediatePropagation();
  choosePlan(target.dataset.plan);
 },true);
 
