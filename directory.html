@@ -150,20 +150,27 @@ toast('تم اختيار '+p+' للمعاينة. لم يتم إنشاء اشتر
 }
 
 window.choosePlan=choosePlan;
-document.addEventListener('click',function(event){
- const target=event.target.closest('#planCards [data-plan]');
- if(!target)return;
- const card=target.closest('.plan')||target;
- const plan=card.dataset.plan||target.dataset.plan;
- if(plan){event.preventDefault();choosePlan(plan);}
-},true);
-document.addEventListener('keydown',function(event){
- if(event.key!=='Enter'&&event.key!==' ')return;
- const card=event.target.closest('#planCards .plan[data-plan]');
- if(!card||event.target.closest('button'))return;
- event.preventDefault();
- choosePlan(card.dataset.plan);
-},true);
+// اربط كل بطاقة مباشرة بدل الاعتماد على التقاط النقر العام.
+document.querySelectorAll('#planCards .plan[data-plan]').forEach(card=>{
+ card.addEventListener('click',function(event){
+  if(event.target.closest('button'))event.preventDefault();
+  choosePlan(card.dataset.plan);
+ });
+ card.addEventListener('keydown',function(event){
+  if((event.key==='Enter'||event.key===' ')&&event.target===card){
+   event.preventDefault();
+   choosePlan(card.dataset.plan);
+  }
+ });
+ const button=card.querySelector('button[data-plan]');
+ if(button){
+  button.addEventListener('click',function(event){
+   event.preventDefault();
+   event.stopPropagation();
+   choosePlan(button.dataset.plan);
+  });
+ }
+});
 
 function previewCSV(){if(!['Personal Pro','Business Pro'].includes(currentPlan)){toast('استيراد CSV المتقدم متاح في Personal Pro وBusiness Pro');go('plans');return}const f=$('csvFile').files[0];if(!f){toast('اختر ملف CSV أولًا');return}const reader=new FileReader();reader.onload=()=>{const lines=String(reader.result).split(/\r?\n/).filter(Boolean).slice(0,6);$('csvPreview').innerHTML='<b style="font-size:10px">معاينة أول '+Math.max(0,lines.length-1)+' صفوف</b><pre style="white-space:pre-wrap;background:#f7f7fb;padding:10px;border-radius:10px;font-size:9px;direction:ltr;text-align:left">'+esc(lines.join('\n'))+'</pre><span class="tag">لم يتم استيراد البيانات</span>'};reader.readAsText(f)}
 function exportCSV(){if(!['Personal Pro','Business Pro'].includes(currentPlan)){toast('تصدير CSV المتقدم متاح في Personal Pro وBusiness Pro');go('plans');return}const rows=[['name','type','phone','email','group','company','notes'],...contacts.map(c=>[c.name,c.type,c.phone,c.email,c.group,c.company,c.notes])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='aqx-demo-contacts.csv';a.click();URL.revokeObjectURL(a.href);toast('تم تنزيل ملف CSV التجريبي')}
