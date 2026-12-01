@@ -96,6 +96,40 @@ function initials(n){return n.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('
 function contactCard(c){return '<div class="contact"><div class="avatar">'+initials(c.name)+'</div><div class="cinfo"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||c.email||'لا توجد وسيلة اتصال')+'</small><span class="tag">'+esc(c.group)+'</span></div><button class="iconbtn '+(c.favorite?'on':'')+'" title="المفضلة" onclick="toggleFav('+c.id+')">★</button><button class="iconbtn" title="تعديل" onclick="viewContact('+c.id+')">ⓘ</button><button class="iconbtn" title="تعديل" onclick="editContact('+c.id+')">✎</button><button class="iconbtn" title="حذف" onclick="deleteContact('+c.id+')">🗑</button></div>'}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderContacts(){const q=($('contactSearch')?.value||'').toLowerCase(),g=$('contactGroupFilter')?.value||'',t=$('contactTypeFilter')?.value||'';const arr=contacts.filter(c=>(!q||[c.name,c.phone,c.email,c.company].join(' ').toLowerCase().includes(q))&&(!g||c.group===g)&&(!t||c.type===t));$('contactList').innerHTML=arr.length?arr.map(contactCard).join(''):'<div class="empty">لا توجد نتائج مطابقة. جرّب تغيير البحث أو الفلتر.</div>'}
+const planLevels={'Personal Free':0,'Personal Plus':1,'Personal Pro':2,'Business Pro':3};
+const planFeatures=[
+ ['إضافة وتعديل وحذف جهات الاتصال',0,'أساسي'],
+ ['المجموعات والمفضلة',0,'أساسي'],
+ ['البحث الأساسي',0,'أساسي'],
+ ['البحث المتقدم والفلاتر الموسعة',1,'Plus'],
+ ['الحقول المخصصة والتذكيرات',1,'Plus'],
+ ['OCR واستخراج البيانات',2,'Pro'],
+ ['الاستيراد والتصدير المتقدم',2,'Pro'],
+ ['النسخ الاحتياطي والاستعادة',2,'Pro'],
+ ['مساعد AQX والتحليلات',2,'Pro'],
+ ['إدارة العملاء والموردين CRM',3,'Business Pro'],
+ ['سجل التعاملات وتقارير الأعمال',3,'Business Pro']
+];
+function renderPlanState(){
+ const level=planLevels[currentPlan]??0;
+ const comparison=$('comparison');
+ if(comparison) comparison.innerHTML=planFeatures.map(([label,required,tier])=>{
+  const available=level>=required;
+  return '<div class="feature"><span>'+label+'</span><span class="'+(available?'yes':'no')+'">'+(available?'✓ متاح في باقتك':'🔒 يتطلب '+tier)+'</span></div>';
+ }).join('');
+ document.querySelectorAll('#planCards .plan[data-plan]').forEach(card=>{
+  const selected=card.dataset.plan===currentPlan;
+  card.classList.toggle('selected',selected);
+  card.setAttribute('aria-pressed',String(selected));
+  const btn=card.querySelector('button[data-plan]');
+  if(btn){
+   const name=card.dataset.plan;
+   btn.textContent=selected?'✓ الباقة المختارة':(name==='Personal Free'?'تجربة المجاني':name==='Personal Plus'?'اختيار Plus':name==='Personal Pro'?'اختيار Pro':'اختيار Business Pro');
+  }
+ });
+ const selector=$('demoPlan'); if(selector) selector.value=currentPlan;
+ const badge=$('currentPlanBadge'); if(badge) badge.textContent=currentPlan;
+}
 function renderAll(){const gf=$('contactGroupFilter');if(gf){const v=gf.value;gf.innerHTML='<option value="">كل المجموعات</option>'+groups.map(g=>'<option>'+esc(g)+'</option>').join('');gf.value=v}
 const fg=$('fGroup');if(fg){const v=fg.value;fg.innerHTML=groups.map(g=>'<option>'+esc(g)+'</option>').join('');fg.value=v}
 $('statContacts').textContent=contacts.length;$('statFav').textContent=contacts.filter(c=>c.favorite).length;$('statGroups').textContent=groups.length;$('statReminders').textContent=reminders.filter(r=>!r.done).length;
@@ -105,7 +139,7 @@ $('groupList').innerHTML=groups.map(g=>'<div class="rowitem"><span class="avatar
 $('homeReminders').innerHTML=reminders.filter(r=>!r.done).slice(0,3).map(r=>'<div class="rowitem"><span class="avatar">◷</span><div class="grow"><b>'+esc(r.title)+'</b><small>'+esc(r.date)+' · '+esc(r.person)+'</small></div></div>').join('')||'<div class="empty">لا توجد تذكيرات.</div>';
 $('reminderList').innerHTML=reminders.map(r=>'<div class="rowitem"><input type="checkbox" '+(r.done?'checked':'')+' onchange="toggleReminder('+r.id+')"><div class="grow"><b style="'+(r.done?'text-decoration:line-through;color:#999':'')+'">'+esc(r.title)+'</b><small>'+esc(r.date)+' · '+esc(r.person)+'</small></div><button class="btn danger small" onclick="removeReminder('+r.id+')">حذف</button></div>').join('');
 $('activityList').innerHTML=activity.map(a=>'<div class="rowitem"><span class="avatar">◷</span><div class="grow"><b>'+esc(a.title)+'</b><small>'+esc(a.time)+'</small></div></div>').join('');
-$('comparison').innerHTML=['إضافة وتعديل وحذف جهات الاتصال','مجموعات أساسية ومفضلة','بحث أساسي','بحث متقدم وفلاتر','حقول مخصصة وتذكيرات','OCR واستخراج البيانات','استيراد وتصدير متقدم','نسخ احتياطي واستعادة','مساعد AQX وتحليلات','CRM للعملاء والموردين'].map((x,i)=>'<div class="feature">'+x+'<span class="'+(i<3?'yes':'no')+'">'+(i<3?'متاح بالمجاني':(i<5?'Plus':(i<9?'Pro':'Business Pro')) )+'</span></div>').join('');
+renderPlanState();
 }
 function openContact(){ $('contactForm').reset();$('editId').value='';$('modalTitle').textContent='إضافة جهة اتصال';$('contactModal').classList.add('show');renderAll()}
 function closeModal(){$('contactModal').classList.remove('show')}
@@ -146,10 +180,18 @@ const descriptions={
 if($('selectedPlanName'))$('selectedPlanName').textContent=p;
 if($('selectedPlanDesc'))$('selectedPlanDesc').textContent=descriptions[p];
 if($('selectedPlanState'))$('selectedPlanState').textContent='محددة للمعاينة فقط';
+renderPlanState();
 toast('تم اختيار '+p+' للمعاينة. لم يتم إنشاء اشتراك أو تحصيل مبلغ.');
 }
 
 window.choosePlan=choosePlan;
+document.addEventListener('click',function(event){
+ const target=event.target.closest('#planCards [data-plan]');
+ if(!target)return;
+ event.preventDefault();
+ choosePlan(target.dataset.plan);
+},true);
+
 // اربط كل بطاقة مباشرة بدل الاعتماد على التقاط النقر العام.
 document.querySelectorAll('#planCards .plan[data-plan]').forEach(card=>{
  card.addEventListener('click',function(event){
