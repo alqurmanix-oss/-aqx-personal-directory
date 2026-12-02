@@ -506,8 +506,13 @@
       return {
         display_name: item.display_name || item.name || item.full_name || item.contact || "",
         company_name: item.company_name || item.company || "",
+        job_title: item.job_title || item.title || item.position || "",
         email: item.email || item.mail || "",
+        website: item.website || item.url || "",
+        address: item.address || item.location || "",
+        birthday: item.birthday || item.date_of_birth || "",
         notes: item.notes || item.note || "",
+        is_favorite: ["true","1","yes"].includes(String(item.is_favorite || item.favorite || "").toLowerCase()),
         phone_number: item.phone_number || item.phone || item.mobile || item.telephone || "",
         group_name: item.group_name || item.group || item.category || ""
       };
