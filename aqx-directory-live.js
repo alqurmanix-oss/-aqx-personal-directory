@@ -413,7 +413,9 @@
         display_name: item.display_name || item.name || item.full_name || item.contact || "",
         company_name: item.company_name || item.company || "",
         email: item.email || item.mail || "",
-        notes: item.notes || item.note || ""
+        notes: item.notes || item.note || "",
+        phone_number: item.phone_number || item.phone || item.mobile || item.telephone || "",
+        group_name: item.group_name || item.group || item.category || ""
       };
     }).filter(x => x.display_name.trim());
   }
