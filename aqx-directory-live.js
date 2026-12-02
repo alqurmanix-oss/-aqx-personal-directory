@@ -230,11 +230,12 @@
       if (groupId && groupId !== old?.groupId) {
         await api("group-members", "POST", { directory_id: directoryId, group_id: groupId, contact_id: contactId });
       }
-      if (old?.phones?.length) {
-        for (const p of old.phones) await api("phones?id=" + p.id + "&directory_id=" + directoryId, "DELETE");
-      }
       const phone = $("fPhone").value.trim();
-      if (phone) await api("phones", "POST", { directory_id: directoryId, contact_id: contactId, phone_number: phone, phone_label: "mobile", is_primary: true });
+      if (!old || phone !== (old.phone || "")) {
+        const oldPrimary = old?.phones?.find(p => p.is_primary) || old?.phones?.[0];
+        if (oldPrimary) await api("phones?id=" + oldPrimary.id + "&directory_id=" + directoryId, "DELETE");
+        if (phone) await api("phones", "POST", { directory_id: directoryId, contact_id: contactId, phone_number: phone, phone_label: "mobile", is_primary: true });
+      }
       $("contactModal").classList.remove("show");
       await loadState();
       toast("تم حفظ جهة الاتصال في قاعدة بيانات AQX");
