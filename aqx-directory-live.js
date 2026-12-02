@@ -202,6 +202,14 @@
     const profileState = $("aqxProfileState");
     if (profileState) profileState.textContent = "● جلسة AQX مفعّلة";
   }
+  function orderedContacts() {
+    const out = [...contacts];
+    const mode = account?.settings?.sort || "name";
+    if (mode === "recent") out.sort((a,b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+    else if (mode === "activity") out.sort((a,b) => Number(b.favorite) - Number(a.favorite));
+    else out.sort((a,b) => a.name.localeCompare(b.name, "ar"));
+    return out;
+  }
   function currentGroupId(name) {
     return (groupRecords.find(g => g.group_name === name) || {}).id || "";
   }
@@ -216,6 +224,10 @@
       display_name: $("fName").value.trim(),
       company_name: $("fType").value === "شركة" ? $("fCompany").value.trim() : "",
       email: $("fEmail").value.trim(),
+      job_title: $("fJobTitle")?.value.trim() || "",
+      website: $("fWebsite")?.value.trim() || "",
+      address: $("fAddress")?.value.trim() || "",
+      birthday: $("fBirthday")?.value || null,
       notes: $("fNotes").value.trim()
     };
     try {
@@ -255,6 +267,10 @@
     $("fPhone").value = c.phone;
     $("fEmail").value = c.email;
     $("fCompany").value = c.company;
+    $("fJobTitle").value = c.job_title || "";
+    $("fWebsite").value = c.website || "";
+    $("fAddress").value = c.address || "";
+    $("fBirthday").value = c.birthday || "";
     $("fNotes").value = c.notes;
     renderAll();
     $("fGroup").value = c.group === "غير مصنف" ? "" : c.group;
@@ -547,6 +563,21 @@
       toast("تم تصدير " + Math.max(0, rows.length - 1) + " جهة اتصال إلى CSV");
     } catch (error) { toast(error.message); }
   }
+  async function restoreBackupJSON() {
+    const file = $("restoreBackupFile")?.files?.[0];
+    if (!file) return toast("اختر ملف النسخة الاحتياطية JSON");
+    if (file.size > 25 * 1024 * 1024) return toast("حجم النسخة يتجاوز 25 ميجابايت");
+    if (!confirm("سيتم استيراد البيانات من النسخة إلى الدليل الحالي دون حذف البيانات الموجودة. هل تريد المتابعة؟")) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      if (!backup || typeof backup !== "object" || !backup.data) throw new Error("ملف النسخة غير صالح");
+      const result = await api("restore", "POST", { directory_id: directoryId, backup });
+      await loadState();
+      const r = result.restored || {};
+      toast("اكتملت الاستعادة: " + (r.contacts || 0) + " جهة اتصال");
+      $("restoreBackupFile").value = "";
+    } catch (error) { toast(error.message || "تعذرت استعادة النسخة"); }
+  }
   async function exportBackupJSON() {
     try {
       const result = await api("export?directory_id=" + encodeURIComponent(directoryId));
@@ -588,9 +619,9 @@
       $("statFav").textContent = contacts.filter(c => c.favorite).length;
       $("statGroups").textContent = groups.length;
       $("statReminders").textContent = reminders.filter(r => !r.done).length;
-      $("homeContacts").innerHTML = contacts.slice(-4).reverse().map(window.contactCard).join("") || '<div class="empty">لا توجد جهات اتصال بعد.</div>';
-      $("contactList").innerHTML = contacts.map(window.contactCard).join("") || '<div class="empty">ابدأ بإضافة جهة اتصال إلى دليلك.</div>';
-      $("favoriteList").innerHTML = contacts.filter(c => c.favorite).map(window.contactCard).join("") || '<div class="empty">لم تضف جهات للمفضلة بعد.</div>';
+      $("homeContacts").innerHTML = orderedContacts().slice(0,4).map(window.contactCard).join("") || '<div class="empty">لا توجد جهات اتصال بعد.</div>';
+      $("contactList").innerHTML = orderedContacts().map(window.contactCard).join("") || '<div class="empty">ابدأ بإضافة جهة اتصال إلى دليلك.</div>';
+      $("favoriteList").innerHTML = orderedContacts().filter(c => c.favorite).map(window.contactCard).join("") || '<div class="empty">لم تضف جهات للمفضلة بعد.</div>';
       $("homeGroups").innerHTML = groups.slice(0,5).map(g => '<div class="rowitem"><span class="avatar">▦</span><div class="grow"><b>' + esc(g) + '</b><small>' + contacts.filter(c => c.group === g).length + ' جهة اتصال</small></div></div>').join("") || '<div class="empty">لا توجد مجموعات.</div>';
       $("groupList").innerHTML = groupRecords.map(g => '<div class="rowitem"><span class="avatar">▦</span><div class="grow"><b>' + esc(g.group_name) + '</b><small>' + contacts.filter(c => c.groupId === g.id).length + ' جهة اتصال</small></div><button class="btn light small" onclick="renameGroup(' + JSON.stringify(g.group_name) + ')">تعديل</button><button class="btn danger small" onclick="deleteGroup(' + JSON.stringify(g.group_name) + ')">حذف</button></div>').join("") || '<div class="empty">أنشئ أول مجموعة لتنظيم جهات الاتصال.</div>';
       $("homeReminders").innerHTML = reminders.filter(r => !r.done).slice(0,3).map(r => '<div class="rowitem"><span class="avatar">◷</span><div class="grow"><b>' + esc(r.title) + '</b><small>' + esc(r.date) + ' · ' + esc(r.person) + '</small></div></div>').join("") || '<div class="empty">لا توجد تذكيرات مفتوحة.</div>';
@@ -622,6 +653,7 @@
     window.importCSV = importCSV;
     window.exportCSV = exportCSV;
     window.exportBackupJSON = exportBackupJSON;
+    window.restoreBackupJSON = restoreBackupJSON;
     window.saveDirectorySettings = saveDirectorySettings;
   }
   async function initialize() {
