@@ -13,6 +13,7 @@
   let groupRecords = [];
   let crmRecords = [];
   let interactions = [];
+  let directoryFiles = [];
   let lastActivity = Date.now();
   let heartbeat = null;
   let sessionPulse = null;
@@ -170,13 +171,14 @@
     };
   }
   async function loadState() {
-    const [contactData, groupData, reminderData, activityData, crmData, interactionData] = await Promise.all([
+    const [contactData, groupData, reminderData, activityData, crmData, interactionData, fileData] = await Promise.all([
       api("contacts?directory_id=" + encodeURIComponent(directoryId)),
       api("groups?directory_id=" + encodeURIComponent(directoryId)),
       api("reminders?directory_id=" + encodeURIComponent(directoryId)),
       api("activity?directory_id=" + encodeURIComponent(directoryId) + "&limit=60"),
       api("crm-records?directory_id=" + encodeURIComponent(directoryId)),
-      api("interactions?directory_id=" + encodeURIComponent(directoryId))
+      api("interactions?directory_id=" + encodeURIComponent(directoryId)),
+      api("files?directory_id=" + encodeURIComponent(directoryId))
     ]);
     groupRecords = groupData.data || [];
     contacts = (contactData.data || []).map(mapContact);
@@ -192,6 +194,7 @@
     activity = (activityData.data || []).map(a => ({ title: a.summary, time: safeDate(a.created_at) }));
     crmRecords = crmData.data || [];
     interactions = interactionData.data || [];
+    directoryFiles = fileData.data || [];
     renderAll();
     renderCRM();
     const status = $("aqxLiveStatus");
@@ -257,6 +260,44 @@
     $("fGroup").value = c.group === "غير مصنف" ? "" : c.group;
     $("contactModal").classList.add("show");
   }
+  async function uploadContactFile(contactId) {
+    const input = $("contactAttachment");
+    const file = input?.files?.[0];
+    if (!file) return toast("اختر ملفًا أولًا");
+    if (file.size > 25 * 1024 * 1024) return toast("الحد الأقصى لحجم الملف 25 ميجابايت");
+    const form = new FormData();
+    form.append("directory_id", directoryId);
+    form.append("contact_id", contactId);
+    form.append("file", file, file.name);
+    try {
+      const response = await fetch(API + "/files", {
+        method: "POST",
+        headers: { apikey: ENGINE_KEY, "x-aqx-service-session": serviceToken },
+        body: form, cache: "no-store", credentials: "omit"
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.ok !== true) throw new Error(result.error || "تعذر رفع الملف");
+      input.value = "";
+      await loadState();
+      viewContact(contactId);
+      toast("تم رفع الملف إلى التخزين الخاص");
+    } catch (error) { toast(error.message); }
+  }
+  async function openDirectoryFile(fileId) {
+    try {
+      const result = await api("file-url", "POST", { directory_id: directoryId, id: fileId });
+      window.open(result.data.url, "_blank", "noopener,noreferrer");
+    } catch (error) { toast(error.message); }
+  }
+  async function deleteDirectoryFile(fileId, contactId) {
+    if (!confirm("حذف المرفق نهائيًا؟")) return;
+    try {
+      await api("files?id=" + encodeURIComponent(fileId) + "&directory_id=" + encodeURIComponent(directoryId), "DELETE");
+      await loadState();
+      viewContact(contactId);
+      toast("تم حذف المرفق");
+    } catch (error) { toast(error.message); }
+  }
   function viewContact(id) {
     const c = contacts.find(x => x.id === String(id));
     if (!c) return;
@@ -265,6 +306,9 @@
       '<div class="rowitem"><div class="avatar">' + esc(initials(c.name)) + '</div><div class="grow"><b>' + esc(c.name) + '</b><small>' + esc(c.type) + ' · ' + esc(c.group) + '</small></div></div>' +
       '<div class="featurelist" style="margin-top:12px"><div class="feature">الهاتف <b>' + esc(c.phone || "—") + '</b></div><div class="feature">البريد <b>' + esc(c.email || "—") + '</b></div><div class="feature">جهة العمل <b>' + esc(c.company || "—") + '</b></div><div class="feature">المفضلة <b>' + (c.favorite ? "نعم" : "لا") + '</b></div><div class="feature">آخر تحديث <b>' + esc(c.updated) + '</b></div></div>' +
       '<div class="panel" style="margin-top:12px"><b>ملاحظات</b><p>' + esc(c.notes || "لا توجد ملاحظات") + '</p></div>' +
+      '<div class="panel" style="margin-top:12px"><b>المرفقات والملفات الخاصة</b><div class="field"><input id="contactAttachment" type="file" style="width:100%"></div><button class="btn" onclick="uploadContactFile(' + safeId + ')">رفع مرفق</button><div class="rows" style="margin-top:10px">' +
+      directoryFiles.filter(f => f.contact_id === c.id).map(f => '<div class="rowitem"><div class="grow"><b>' + esc(f.file_name) + '</b><small>' + esc(f.mime_type) + ' · ' + Math.round(Number(f.size_bytes || 0) / 1024) + ' KB</small></div><button class="btn light small" onclick="openDirectoryFile(' + JSON.stringify(f.id) + ')">فتح</button><button class="btn danger small" onclick="deleteDirectoryFile(' + JSON.stringify(f.id) + ',' + safeId + ')">حذف</button></div>').join("") +
+      '</div></div>' +
       '<div class="row"><button class="btn" onclick="editContact(' + safeId + ')">تعديل البيانات</button><button class="btn light" onclick="document.getElementById(&quot;detailModal&quot;).classList.remove(&quot;show&quot;)">إغلاق</button></div>';
     $("detailModal").classList.add("show");
   }
@@ -558,6 +602,9 @@
     window.saveContact = saveContact;
     window.editContact = editContact;
     window.viewContact = viewContact;
+    window.uploadContactFile = uploadContactFile;
+    window.openDirectoryFile = openDirectoryFile;
+    window.deleteDirectoryFile = deleteDirectoryFile;
     window.deleteContact = deleteContact;
     window.toggleFav = toggleFav;
     window.addGroup = addGroup;
