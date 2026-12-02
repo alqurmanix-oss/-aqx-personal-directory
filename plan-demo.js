@@ -26,7 +26,7 @@
   if(comparison){
    const levels={'Personal Free':0,'Personal Plus':1,'Personal Pro':2,'Business Pro':3};
    const features=[['البحث المتقدم والفلاتر الموسعة',1,'Plus'],['الحقول المخصصة والتذكيرات',1,'Plus'],['OCR واستخراج البيانات',2,'Pro'],['الاستيراد والتصدير المتقدم',2,'Pro'],['النسخ الاحتياطي والاستعادة',2,'Pro'],['مساعد AQX والتحليلات',2,'Pro'],['إدارة العملاء والموردين CRM',3,'Business Pro'],['سجل التعاملات وتقارير الأعمال',3,'Business Pro']];
-   comparison.innerHTML=features.map(([label,level,tier])=>'<div class="feature"><span>'+label+'</span><span class="'+(levels[plan]>=level?'yes':'no')+'">'+(levels[plan]>=level?'✓ متاح في باقتك':'🔒 يتطلب '+tier)+'</span></div>').join('');
+   comparison.innerHTML=features.map(([label,level,tier])=>'<div class="feature"><span>'+label+'</span><span class="yes">✓ مفتوح في التجربة · تصنيفه '+tier+'</span></div>').join('');
   }
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='plans'));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-plans'));
