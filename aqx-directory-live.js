@@ -355,7 +355,7 @@
     if ($("crmInteractions")) $("crmInteractions").textContent = interactions.length;
     const list = $("crmRecordList");
     if (list) list.innerHTML = crmRecords.map(r =>
-      '<div class="rowitem"><div class="avatar">' + esc(initials(r.display_name)) + '</div><div class="grow"><b>' + esc(r.display_name) + '</b><small>' + esc(r.record_type === "customer" ? "عميل" : r.record_type === "supplier" ? "مورد" : "عميل محتمل") + ' · ' + esc(r.company_name || r.email || r.phone || "—") + '</small></div><button class="btn light small" onclick="addCrmInteraction(' + JSON.stringify(r.id) + ')">تسجيل تواصل</button></div>'
+      '<div class="rowitem"><div class="avatar">' + esc(initials(r.display_name)) + '</div><div class="grow"><b>' + esc(r.display_name) + '</b><small>' + esc(r.record_type === "customer" ? "عميل" : r.record_type === "supplier" ? "مورد" : "عميل محتمل") + ' · ' + esc(r.company_name || r.email || r.phone || "—") + ' · ' + esc(r.status || "active") + '</small></div><button class="btn light small" onclick="addCrmInteraction(' + JSON.stringify(r.id) + ')">تسجيل تواصل</button><button class="btn light small" onclick="editCrmRecord(' + JSON.stringify(r.id) + ')">تعديل</button><button class="btn danger small" onclick="deleteCrmRecord(' + JSON.stringify(r.id) + ')">حذف</button></div>'
     ).join("") || '<div class="empty">لا توجد سجلات أعمال بعد. أضف عميلًا أو موردًا للبدء.</div>';
     const log = $("crmInteractionList");
     if (log) log.innerHTML = interactions.slice(0, 30).map(i =>
@@ -373,6 +373,40 @@
       await api("crm-records", "POST", { directory_id: directoryId, record_type: type, display_name: name.trim(), company_name: company, email, phone, notes });
       await loadState();
       toast("تم حفظ سجل الأعمال");
+    } catch (error) { toast(error.message); }
+  }
+  async function editCrmRecord(recordId) {
+    const record = crmRecords.find(r => r.id === String(recordId));
+    if (!record) return;
+    const name = prompt("الاسم:", record.display_name || "");
+    if (name === null) return;
+    if (!name.trim()) return toast("الاسم مطلوب");
+    const company = prompt("الشركة:", record.company_name || "");
+    if (company === null) return;
+    const email = prompt("البريد الإلكتروني:", record.email || "");
+    if (email === null) return;
+    const phone = prompt("الهاتف:", record.phone || "");
+    if (phone === null) return;
+    const status = prompt("الحالة (active / prospect / inactive / blocked):", record.status || "active");
+    if (status === null) return;
+    const notes = prompt("ملاحظات:", record.notes || "");
+    if (notes === null) return;
+    try {
+      await api("crm-records?id=" + encodeURIComponent(record.id) + "&directory_id=" + encodeURIComponent(directoryId), "PATCH", {
+        directory_id: directoryId, display_name: name.trim(), company_name: company.trim(),
+        email: email.trim(), phone: phone.trim(), notes, status
+      });
+      await loadState();
+      toast("تم تحديث سجل CRM");
+    } catch (error) { toast(error.message); }
+  }
+  async function deleteCrmRecord(recordId) {
+    const record = crmRecords.find(r => r.id === String(recordId));
+    if (!record || !confirm("حذف سجل " + record.display_name + "؟")) return;
+    try {
+      await api("crm-records?id=" + encodeURIComponent(record.id) + "&directory_id=" + encodeURIComponent(directoryId), "DELETE");
+      await loadState();
+      toast("تم حذف سجل CRM");
     } catch (error) { toast(error.message); }
   }
   async function addCrmInteraction(recordId) {
@@ -534,6 +568,8 @@
     window.removeReminder = removeReminder;
     window.renderCRM = renderCRM;
     window.addCrmRecord = addCrmRecord;
+    window.editCrmRecord = editCrmRecord;
+    window.deleteCrmRecord = deleteCrmRecord;
     window.addCrmInteraction = addCrmInteraction;
     window.previewCSV = previewCSV;
     window.importCSV = importCSV;
