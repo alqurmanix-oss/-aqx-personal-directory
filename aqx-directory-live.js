@@ -300,10 +300,15 @@
     } catch (error) { toast(error.message); }
   }
   async function openDirectoryFile(fileId) {
+    const tab = window.open("about:blank", "_blank");
     try {
       const result = await api("file-url", "POST", { directory_id: directoryId, id: fileId });
-      window.open(result.data.url, "_blank", "noopener,noreferrer");
-    } catch (error) { toast(error.message); }
+      if (tab) tab.location.href = result.data.url;
+      else window.location.href = result.data.url;
+    } catch (error) {
+      if (tab) tab.close();
+      toast(error.message);
+    }
   }
   async function deleteDirectoryFile(fileId, contactId) {
     if (!confirm("حذف المرفق نهائيًا؟")) return;
