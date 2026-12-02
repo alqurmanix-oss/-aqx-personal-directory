@@ -206,7 +206,7 @@
     const out = [...contacts];
     const mode = account?.settings?.sort || "name";
     if (mode === "recent") out.sort((a,b) => String(b.updated || "").localeCompare(String(a.updated || "")));
-    else if (mode === "activity") out.sort((a,b) => Number(b.favorite) - Number(a.favorite));
+    else if (mode === "activity") out.sort((a,b) => interactions.filter(x => x.contact_id === b.id).length - interactions.filter(x => x.contact_id === a.id).length);
     else out.sort((a,b) => a.name.localeCompare(b.name, "ar"));
     return out;
   }
@@ -323,7 +323,7 @@
     const c = contacts.find(x => x.id === String(id));
     if (!c) return;
     const safeId = JSON.stringify(c.id);
-    api("activity", "POST", { directory_id: directoryId, entity_type: "contact", entity_id: c.id, action: "viewed", summary: "عرض جهة اتصال: " + c.name }).catch(() => {});
+    api("activity", "POST", { directory_id: directoryId, entity_type: "contact", entity_id: c.id, action: "viewed", summary: "عرض جهة اتصال: " + c.name }).then(() => loadState()).catch(() => {});
     $("detailBody").innerHTML =
       '<div class="rowitem"><div class="avatar">' + esc(initials(c.name)) + '</div><div class="grow"><b>' + esc(c.name) + '</b><small>' + esc(c.type) + ' · ' + esc(c.group) + '</small></div></div>' +
       '<div class="featurelist" style="margin-top:12px"><div class="feature">الهاتف <b>' + esc(c.phone || "—") + '</b></div><div class="feature">البريد <b>' + esc(c.email || "—") + '</b></div><div class="feature">جهة العمل <b>' + esc(c.company || "—") + '</b></div><div class="feature">المفضلة <b>' + (c.favorite ? "نعم" : "لا") + '</b></div><div class="feature">آخر تحديث <b>' + esc(c.updated) + '</b></div></div>' +
