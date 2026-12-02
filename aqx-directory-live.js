@@ -196,6 +196,8 @@
     renderCRM();
     const status = $("aqxLiveStatus");
     if (status) status.textContent = "متصل بقاعدة البيانات · جلسة AQX مفعّلة";
+    const profileState = $("aqxProfileState");
+    if (profileState) profileState.textContent = "● جلسة AQX مفعّلة";
   }
   function currentGroupId(name) {
     return (groupRecords.find(g => g.group_name === name) || {}).id || "";
@@ -417,7 +419,7 @@
   async function previewCSV() {
     const file = $("csvFile")?.files?.[0];
     if (!file) return toast("اختر ملف CSV أولًا");
-    const text = await file.text();
+    const text = (await file.text()).replace(/^\uFEFF/, "");
     const rows = parseCSV(text);
     $("csvPreview").innerHTML = '<b style="font-size:10px">تم العثور على ' + rows.length + ' جهة اتصال قابلة للاستيراد</b><pre style="white-space:pre-wrap;background:#f7f7fb;padding:10px;border-radius:10px;font-size:9px;direction:ltr;text-align:left">' + esc(JSON.stringify(rows.slice(0, 5), null, 2)) + '</pre>' +
       (rows.length ? '<button class="btn" type="button" onclick="importCSV()">استيراد إلى الدليل</button>' : '<span class="tag">لا توجد صفوف صالحة</span>');
@@ -537,6 +539,7 @@
       document.documentElement.classList.remove("aqx-pending");
       const live = $("aqxLiveStatus");
       if (live) live.textContent = "متصل بقاعدة AQX · الجلسة فعالة";
+      if ($("aqxProfileState")) $("aqxProfileState").textContent = "● جلسة AQX مفعّلة";
       ["pointerdown","keydown","touchstart","scroll","click"].forEach(name => document.addEventListener(name, touchActivity, { passive: true }));
       setInterval(() => {
         if (Date.now() - lastActivity > IDLE_MS) logoutForIdle();
