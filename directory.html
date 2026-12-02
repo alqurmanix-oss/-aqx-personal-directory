@@ -24,16 +24,16 @@ main{padding:25px 30px 50px;min-width:0}.topbar{display:flex;align-items:center;
 <div class="brand"><div class="brandmark">AQX</div><div><b>Personal Directory</b><small>SMART CONTACTS</small></div></div>
 <div class="profile"><strong>أحمد المستخدم — حساب تجريبي</strong><small>معاينة كاملة بدون تسجيل دخول</small><span class="demo-pill">● وضع التجربة · لا توجد جلسة</span></div>
 <div><div class="navlabel">القائمة الرئيسية</div><nav class="nav" id="nav">
-<button class="active" data-page="home"><span class="ico">⌂</span>نظرة عامة</button>
-<button data-page="contacts"><span class="ico">♙</span>جهات الاتصال</button>
-<button data-page="groups"><span class="ico">▦</span>المجموعات والتصنيفات</button>
-<button data-page="favorites"><span class="ico">★</span>المفضلة</button>
-<button data-page="recent"><span class="ico">◷</span>الأخيرة وسجل النشاط</button>
-<button data-page="reminders"><span class="ico">♧</span>التذكيرات</button>
-<button data-page="transfer"><span class="ico">⇅</span>استيراد وتصدير</button>
-<button data-page="business"><span class="ico">▤</span>إدارة الأعمال CRM</button>
-<button data-page="plans"><span class="ico">◇</span>الباقات والاشتراك</button>
-<button data-page="settings"><span class="ico">⚙</span>الإعدادات والخصوصية</button>
+<button class="active" data-page="home"><span class="ico">⌂</span>نظرة عامة<span class="tier-label">Personal Free</span></button>
+<button data-page="contacts"><span class="ico">♙</span>جهات الاتصال<span class="tier-label">Personal Free</span></button>
+<button data-page="groups"><span class="ico">▦</span>المجموعات والتصنيفات<span class="tier-label">Personal Free</span></button>
+<button data-page="favorites"><span class="ico">★</span>المفضلة<span class="tier-label">Personal Free</span></button>
+<button data-page="recent"><span class="ico">◷</span>الأخيرة وسجل النشاط<span class="tier-label">Personal Free</span></button>
+<button data-page="reminders"><span class="ico">♧</span>التذكيرات<span class="tier-label">Personal Plus</span></button>
+<button data-page="transfer"><span class="ico">⇅</span>استيراد وتصدير<span class="tier-label">Personal Pro</span></button>
+<button data-page="business"><span class="ico">▤</span>إدارة الأعمال CRM<span class="tier-label">Business Pro</span></button>
+<button data-page="plans"><span class="ico">◇</span>الباقات والاشتراك<span class="tier-label">تعريف الباقات فقط</span></button>
+<button data-page="settings"><span class="ico">⚙</span>الإعدادات والخصوصية<span class="tier-label">Personal Free</span></button>
 </nav></div>
 <div class="sidefoot"><b>تجربة AQX التفاعلية</b>كل البيانات المعروضة تجريبية ومؤقتة داخل الصفحة. لن يتم إرسال أو حفظ أي بيانات على خادم.</div>
 </aside>
@@ -116,8 +116,8 @@ function renderPlanState(){
  const level=planLevels[currentPlan]??0;
  const comparison=$('comparison');
  if(comparison) comparison.innerHTML=planFeatures.map(([label,required,tier])=>{
-  const available=level>=required;
-  return '<div class="feature"><span>'+label+'</span><span class="'+(available?'yes':'no')+'">'+(available?'✓ متاح في باقتك':'🔒 يتطلب '+tier)+'</span></div>';
+  const available=true;
+  return '<div class="feature"><span>'+label+'</span><span class="yes">✓ مفتوح في التجربة · تصنيفه '+tier+'</span></div>';
  }).join('');
  document.querySelectorAll('#planCards .plan[data-plan]').forEach(card=>{
   const selected=card.dataset.plan===currentPlan;
