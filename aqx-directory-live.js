@@ -439,18 +439,41 @@
       window._aqxCsvRows = [];
     } catch (error) { toast(error.message); }
   }
+  function downloadTextFile(name, content, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function csvCell(value) {
+    return '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  }
   async function exportCSV() {
     try {
-      const result = await api("export?directory_id=" + directoryId);
-      const jsonText = JSON.stringify(result, null, 2);
-      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "aqx-personal-directory-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast("تم تنزيل نسخة JSON من بيانات الدليل");
+      const result = await api("export?directory_id=" + encodeURIComponent(directoryId));
+      const rows = [["name","company","job_title","phone","email","website","address","birthday","group","notes","favorite","created_at","updated_at"]];
+      for (const c of (result.data?.contacts || [])) {
+        const phones = c.phones || [];
+        const primary = phones.find(p => p.is_primary) || phones[0] || {};
+        const links = c.group_links || [];
+        const groupNames = links.map(link => link.group?.group_name).filter(Boolean).join(" | ");
+        rows.push([c.display_name,c.company_name,c.job_title,primary.phone_number,c.email,c.website,c.address,c.birthday,groupNames,c.notes,c.is_favorite,c.created_at,c.updated_at]);
+      }
+      const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+      downloadTextFile("aqx-directory-contacts-" + new Date().toISOString().slice(0,10) + ".csv", csv, "text/csv;charset=utf-8");
+      toast("تم تصدير " + Math.max(0, rows.length - 1) + " جهة اتصال إلى CSV");
+    } catch (error) { toast(error.message); }
+  }
+  async function exportBackupJSON() {
+    try {
+      const result = await api("export?directory_id=" + encodeURIComponent(directoryId));
+      downloadTextFile("aqx-personal-directory-backup-" + new Date().toISOString().slice(0,10) + ".json", JSON.stringify(result, null, 2), "application/json;charset=utf-8");
+      toast("تم تنزيل النسخة الاحتياطية الكاملة بصيغة JSON");
     } catch (error) { toast(error.message); }
   }
   async function saveDirectorySettings() {
@@ -515,6 +538,7 @@
     window.previewCSV = previewCSV;
     window.importCSV = importCSV;
     window.exportCSV = exportCSV;
+    window.exportBackupJSON = exportBackupJSON;
     window.saveDirectorySettings = saveDirectorySettings;
   }
   async function initialize() {
